@@ -91,7 +91,11 @@ Requisitos: JDK 17 (`javac`, `keytool`), Android SDK com `platforms/android-35+`
 powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1 -VersionCode 6
 # com chave explícita (build limpo sem config.js):
 powershell -ExecutionPolicy Bypass -File build.ps1 -NvidiaKey nvapi-... -Model qwen/qwen4-35b-a3b -Version 1.0.1 -VersionCode 6
+# com token GitHub embutido + repo conectado por padrão (build pessoal, não publicar):
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1 -VersionCode 6 -GithubToken gho_...
 ```
+
+O script gera `assets/www/js/config.js` (chave NVIDIA, modelo, versão, repo de updates e, se passado, token/repo/branch do GitHub embutidos). Sem `-GithubToken`, ele reaproveita o token que já estiver no `config.js` ou a variável `GITHUB_TOKEN`.
 
 O script gera `assets/www/js/config.js` (chave/modelo/versão/repo de updates embutidos), compila recursos com `aapt2`, compila o Java, converte para DEX com `d8`, adiciona assets + `classes.dex` ao APK com barras `/`, alinha e assina com `keystore/lunar.keystore`. Na primeira execução o keystore é criado (senha `lunar123`).
 
@@ -131,6 +135,6 @@ opencode-mobile/
 
 ## Notas
 
-- A chave NVIDIA fica legível em `assets/www/js/config.js` dentro do APK (por escolha do dono do app). Esse arquivo, `keystore/`, `dist/` e `build/` são ignorados pelo git.
+- A chave NVIDIA e, quando embutido com `-GithubToken`, o token do GitHub ficam legíveis em `assets/www/js/config.js` dentro do APK. `config.js`, `keystore/`, `dist/` e `build/` são ignorados pelo git — **nunca** anexe um APK com token em release público.
 - O histórico guarda as últimas 80 mensagens no aparelho; `/new` limpa a sessão.
 - Cada resposta pode consumir créditos/taxa da API NVIDIA conforme sua conta em `build.nvidia.com`.

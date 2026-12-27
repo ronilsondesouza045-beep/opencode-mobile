@@ -2,9 +2,12 @@
 # Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-NvidiaKey nvapi-...] [-Version 1.0.0] [-UpdateRepo owner/repo] [-SkipBuild]
 param(
     [string]$NvidiaKey = '',
+    [string]$GithubToken = '',
     [string]$Model = 'qwen/qwen4-35b-a3b',
     [string]$Version = '1.0.0',
     [int]$VersionCode = 1,
+    [string]$Repo = 'ronilsondesouza045-beep/opencode-mobile',
+    [string]$Branch = 'main',
     [string]$UpdateRepo = 'ronilsondesouza045-beep/opencode-mobile',
     [switch]$SkipBuild
 )
@@ -19,32 +22,41 @@ $distDir = Join-Path $root 'dist'
 $keystoreDir = Join-Path $root 'keystore'
 $keystore = Join-Path $keystoreDir 'lunar.keystore'
 
-if (-not $NvidiaKey) {
-    $cfgFile = Join-Path $www 'js\config.js'
-    if (Test-Path $cfgFile) {
-        $m = [regex]::Match((Get-Content $cfgFile -Raw), 'defaultApiKey\s*:\s*"([^"]+)"')
-        if ($m.Success) { $NvidiaKey = $m.Groups[1].Value }
-    }
+$cfgFile = Join-Path $www 'js\config.js'
+$existingCfg = if (Test-Path $cfgFile) { Get-Content $cfgFile -Raw } else { '' }
+if (-not $NvidiaKey -and $existingCfg) {
+    $m = [regex]::Match($existingCfg, 'defaultApiKey\s*:\s*"([^"]+)"')
+    if ($m.Success) { $NvidiaKey = $m.Groups[1].Value }
 }
+if (-not $GithubToken -and $existingCfg) {
+    $g = [regex]::Match($existingCfg, 'defaultGithubToken\s*:\s*"([^"]+)"')
+    if ($g.Success) { $GithubToken = $g.Groups[1].Value }
+}
+if (-not $GithubToken) { $GithubToken = $env:GITHUB_TOKEN }
 if (-not $NvidiaKey) { $NvidiaKey = $env:NVIDIA_API_KEY }
 if (-not $NvidiaKey) { throw 'NVIDIA API key ausente: passe -NvidiaKey ou defina NVIDIA_API_KEY.' }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-# 1. Generate embedded runtime config (NVIDIA key lives inside the APK assets).
+# 1. Generate embedded runtime config (NVIDIA key + optional GitHub token live inside the APK assets).
 $escapedKey = $NvidiaKey.Replace('\', '\\').Replace('"', '\"')
+$escapedGithubToken = $GithubToken.Replace('\', '\\').Replace('"', '\"')
 $configJs = @"
 /* Gerado por build.ps1 — configuração embutida do app. */
 window.OPENCODE_MOBILE_CONFIG = {
   appVersion: "$Version",
   defaultApiKey: "$escapedKey",
+  defaultGithubToken: "$escapedGithubToken",
+  defaultRepo: "$Repo",
+  defaultBranch: "$Branch",
   defaultBaseUrl: "https://integrate.api.nvidia.com/v1",
   defaultModel: "$Model",
   defaultUpdateRepo: "$UpdateRepo"
 };
 "@
 [IO.File]::WriteAllText((Join-Path $www 'js\config.js'), $configJs, $utf8)
-Write-Host "[1/7] config.js gerado (modelo $Model)"
+if ($GithubToken) { Write-Host "[1/7] config.js gerado (modelo $Model; GitHub embutido: $($Repo)@$Branch)" }
+else { Write-Host "[1/7] config.js gerado (modelo $Model; sem token GitHub embutido)" }
 
 # 2. Locate SDK + tools.
 $sdk = $env:ANDROID_HOME

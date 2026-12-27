@@ -11,9 +11,9 @@
     apiKey: CFG.defaultApiKey || '',
     baseUrl: CFG.defaultBaseUrl || 'https://integrate.api.nvidia.com/v1',
     model: CFG.defaultModel || 'qwen/qwen4-35b-a3b',
-    githubToken: '',
-    repo: '',
-    branch: 'main',
+    githubToken: CFG.defaultGithubToken || '',
+    repo: CFG.defaultRepo || '',
+    branch: CFG.defaultBranch || 'main',
     updateRepo: CFG.defaultUpdateRepo || '',
     autoApproveWrites: false,
     checkUpdates: true,
@@ -44,6 +44,10 @@
     var merged = {};
     Object.keys(DEFAULT_SETTINGS).forEach(function (k) { merged[k] = DEFAULT_SETTINGS[k]; });
     Object.keys(loaded).forEach(function (k) { if (loaded[k] !== undefined && loaded[k] !== null) merged[k] = loaded[k]; });
+    /* Empty saved credentials fall back to the values embedded in the APK. */
+    ['githubToken', 'apiKey', 'repo', 'branch'].forEach(function (k) {
+      if (!merged[k] && DEFAULT_SETTINGS[k]) merged[k] = DEFAULT_SETTINGS[k];
+    });
     return merged;
   }
 
@@ -944,6 +948,7 @@
     updateBtn = $('btn-update');
     btnCheckUpdate = $('btn-check-update');
 
+    saveSettings();
     renderHistory();
     updateBadges();
     if (appVersionLabel) appVersionLabel.textContent = 'v' + appVersion;
