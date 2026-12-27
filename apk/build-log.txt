@@ -1,0 +1,38 @@
+build-tools: /usr/local/lib/android/sdk/build-tools/37.0.0
+platform: /usr/local/lib/android/sdk/platforms/android-38.0-beta1/android.jar
+Note: android/src/com/lunar/caixaneon/MainActivity.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Error: Invalid output: build/dex
+Output must be a .zip or .jar archive or an existing directory
+Compilation failed
+Exception in thread "main" java.lang.RuntimeException: com.android.tools.r8.CompilationFailedException: Compilation failed to complete
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:127)
+	at com.android.tools.r8.D8.main(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:5)
+Caused by: com.android.tools.r8.CompilationFailedException: Compilation failed to complete
+	at Version.fakeStackEntry(Version_9.2.4-dev.java:0)
+	at com.android.tools.r8.r0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:1)
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:81)
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:32)
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:31)
+	at com.android.tools.r8.BaseCommand$Builder.build(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:2)
+	at com.android.tools.r8.D8.b(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:2)
+	at com.android.tools.r8.D8.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:25)
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:114)
+	... 1 more
+Caused by: com.android.tools.r8.internal.j: Invalid output: build/dex
+Output must be a .zip or .jar archive or an existing directory
+	at com.android.tools.r8.internal.fk3.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:21)
+	at com.android.tools.r8.internal.fk3.error(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:1)
+	at com.android.tools.r8.internal.ew0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:31)
+	at com.android.tools.r8.BaseCompilerCommand$Builder.d(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:7)
+	at com.android.tools.r8.D8Command$Builder.d(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:68)
+	at com.android.tools.r8.BaseCommand$Builder.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:1)
+	at com.android.tools.r8.internal.vs0.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:28)
+	... 5 more
+	Suppressed: java.lang.RuntimeException: com.android.tools.r8.internal.j: Invalid output: build/dex
+Output must be a .zip or .jar archive or an existing directory
+		at com.android.tools.r8.internal.fk3.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:27)
+		at com.android.tools.r8.BaseCommand$Builder.a(R8_9.2.4-dev_ca5b565a5c7da61f18c57930a2823deaa7db40f41bc4509a15d64fc6a8b340be:3)
+		... 6 more
+	Caused by: [CIRCULAR REFERENCE: com.android.tools.r8.internal.j: Invalid output: build/dex
+Output must be a .zip or .jar archive or an existing directory]
