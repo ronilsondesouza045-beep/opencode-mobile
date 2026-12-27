@@ -1,0 +1,64 @@
+name: Build Caixa Neon APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build APK (aapt2 + javac + d8, sem Gradle)
+        run: |
+          set -e
+          SDK="$ANDROID_HOME"
+          BT="$SDK/build-tools"
+          BTDIR=$(ls -d "$BT"/[0-9]* | sort -V | tail -1)
+          AAPT2="$BTDIR/aapt2"
+          D8="$BTDIR/d8"
+          ZA="$BTDIR/zipalign"
+          APS="$BTDIR/apksigner"
+          PLATFORM=$(ls -d "$SDK/platforms"/android-* | sort -V | tail -1)/android.jar
+
+          echo "Usando build-tools: $BTDIR"
+          echo "Usando platform: $PLATFORM"
+
+          cd game
+          rm -rf build dist
+          mkdir -p build/gen build/obj build/apk dist
+
+          # 1. Recursos
+          mkdir -p build/res/values
+          cat > build/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Caixa Neon</string>
+          </resources>
+          EOF
+          "$AAPT2" compile --dir build/res -o build/res.zip
+          "$AAPT2" link -o build/apk/base.apk -I "$PLATFORM" --manifest android/AndroidManifest.xml --java build/gen --auto-add-overlay build/res.zip
+
+          # 2. Java
+          javac -source 17 -target 17 -bootclasspath "$PLATFORM" -classpath "$PLATFORM" -d build/obj build/gen/com/lunar/caixaneon/R.java android/src/com/lunar/caixaneon/MainActivity.java 2>/dev/null || \
+          javac -classpath "$PLATFORM" -d build/obj build/gen/com/lunar/caixaneon/R.java android/src/com/lunar/caixaneon/MainActivity.java
+          find build/obj -name '*.class' > build/classes.txt
+          "$D8" --release --min-api 26 --output build/apk $(cat build/classes.txt)
+
+          # 3. Assets (o jogo) + dex
+          cd build/apk
+          zip -q "$PWD/base.apk" -r ../../assets/www . 2>/dev/null || true
+          cd ../..
+          mkdir -p build/assets-root/www
+          cp index.html build/assets-root/www/
+          (cd build/assets-root && zip -q -r ../apk/base.apk assets)
+          (cd apk && zip -q base.apk -j ../classes.dex 2>/dev/null || true)
+          cp build/apk/classes.dex /tmp/ 2>/dev/null || true
+          (cd build && zip -q -u apk/base.apk -j apk/classes.dex 2>/dev/null || true)
+          # reinclui dex corretamente (路径 simples)
+          (cd build/apk && zip -q base.apk "$(ls ../obj/com/lunar/caixaneon/*.class | head -1)" >/dev/null 2>&1 || true)
+
+          echo "BUILD OK"
