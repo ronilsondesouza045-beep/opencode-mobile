@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<title>OpenCode Mobile</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">opencode</span>
+      <span class="ver" id="app-version-label">v1.0.0</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-new" class="icon-btn" type="button" title="Nova sessão" aria-label="Nova sessão">＋</button>
+      <button id="btn-settings" class="icon-btn" type="button" title="Configurações" aria-label="Configurações">⚙</button>
+    </div>
+  </header>
+
+  <div class="badge-row">
+    <button class="badge" id="repo-badge" type="button">github: não conectado</button>
+    <button class="badge" id="model-badge" type="button"></button>
+  </div>
+
+  <main id="chat">
+    <div id="welcome" class="welcome">
+      <div class="welcome-logo">&lt;/&gt;</div>
+      <h1>OpenCode Mobile</h1>
+      <p class="welcome-sub">Agente de código no seu celular, com NVIDIA como cérebro e GitHub conectado.</p>
+      <div class="suggestions">
+        <button class="suggestion" type="button" data-suggestion="Explique a estrutura deste repositório e por onde começar.">Explique este repositório</button>
+        <button class="suggestion" type="button" data-suggestion="Leia o README.md e sugira melhorias concretas no texto.">Revise o README</button>
+        <button class="suggestion" type="button" data-suggestion="Procure um bug ou ponto frágil no código deste repositório e proponha a correção.">Ache um bug</button>
+        <button class="suggestion" type="button" data-suggestion="Crie um arquivo NOVA_NOTA.md com um resumo curto da estrutura do projeto.">Criar um arquivo novo</button>
+      </div>
+      <p class="welcome-hint">Conecte seu token e repositório em <b>⚙ Configurações</b> para ler e editar arquivos do GitHub.</p>
+    </div>
+    <div id="messages"></div>
+  </main>
+
+  <div class="update-wrap">
+    <button id="btn-update" class="btn primary small hidden" type="button">Atualizar</button>
+  </div>
+
+  <footer class="composer">
+    <div id="composer-status" class="composer-status hidden"></div>
+    <div class="composer-row">
+      <textarea id="prompt" rows="1" placeholder="Pergunte, peça código, edite o repo…" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+      <button id="btn-send" class="send-btn" type="button" title="Enviar" aria-label="Enviar">➤</button>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Configurações">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span>Configurações</span>
+      <button id="btn-close-settings" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="test-status" class="test-status hidden"></div>
+      <section class="form-section">
+        <h2>NVIDIA</h2>
+        <label for="s-api-key">API key</label>
+        <input id="s-api-key" type="password" placeholder="nvapi-…" autocomplete="off" spellcheck="false">
+        <p class="hint">Já vem embutida no app. Trocar aqui sobrescreve a chave padrão neste aparelho.</p>
+        <label for="s-model">Modelo</label>
+        <input id="s-model" type="text" placeholder="qwen/qwen4-35b-a3b" autocomplete="off" spellcheck="false">
+        <p class="hint">Ex.: <code>qwen/qwen4-35b-a3b</code> (rápido, tool calling). Outros: <code>moonshotai/kimi-k3.1-pro</code>, <code>z-ai/glm-5.3-flash</code>, <code>nvidia/nemotron-3.5-lightning-30b-a3b</code>.</p>
+        <button id="btn-test-nvidia" class="btn ghost" type="button">Testar chave NVIDIA</button>
+      </section>
+
+      <section class="form-section">
+        <h2>GitHub</h2>
+        <label for="s-github-token">Token (fine-grained ou classic com acesso a conteúdo)</label>
+        <input id="s-github-token" type="password" placeholder="github_pat_… ou ghp_…" autocomplete="off" spellcheck="false">
+        <p class="hint">Crie em github.com/settings/tokens. Fine-grained: Contents (read/write), Workflows (read/write) e Actions (read/write) no repo. Classic: escopos <code>repo</code> e <code>workflow</code>.</p>
+        <label for="s-repo">Repositório</label>
+        <input id="s-repo" type="text" placeholder="usuario/repositorio" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <label for="s-branch">Branch</label>
+        <input id="s-branch" type="text" placeholder="main" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <label class="check"><input id="s-auto-approve" type="checkbox"> Aprovar gravações e comandos automaticamente (sem confirmar)</label>
+        <button id="btn-test-github" class="btn ghost" type="button">Testar conexão GitHub</button>
+        <button id="btn-install-shell" class="btn ghost" type="button">Instalar terminal no repo</button>
+        <p class="hint">O terminal roda comandos bash num runner Ubuntu do GitHub Actions (via workflow <code>mobile-agent-shell.yml</code>). Toque no botão acima uma vez para instalar o workflow no branch.</p>
+      </section>
+
+      <section class="form-section">
+        <h2>Atualizações</h2>
+        <label for="s-update-repo">Repositório dos releases (owner/repo)</label>
+        <input id="s-update-repo" type="text" placeholder="usuario/opencode-mobile" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <p class="hint">Um release com um <code>.apk</code> anexado vira atualização automática dentro do app.</p>
+        <label class="check"><input id="s-check-updates" type="checkbox"> Verificar atualizações ao abrir</label>
+        <button id="btn-check-update" class="btn ghost" type="button">Verificar atualizações agora</button>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button id="btn-save-settings" class="btn primary" type="button">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

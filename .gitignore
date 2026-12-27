@@ -1,0 +1,9 @@
+# Build artifacts
+build/
+dist/
+
+# Signing material
+keystore/
+
+# Generated runtime config (contains the embedded NVIDIA key)
+assets/www/js/config.js
