@@ -1,0 +1,64 @@
+name: mobile-agent-shell
+
+on:
+  workflow_dispatch:
+    inputs:
+      token:
+        description: "ID da execucao gerado pelo OpenCode Mobile"
+        required: true
+      command:
+        description: "Comando bash para executar no repositorio"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+
+      - name: Run command
+        shell: bash
+        env:
+          CMD: ${{ inputs.command }}
+          RUN_TOKEN: ${{ inputs.token }}
+        run: |
+          set +e
+          out_cmd="$(mktemp)"
+          bash -c "$CMD" > "$out_cmd" 2>&1
+          status=$?
+          {
+            echo "== OCM-RESULT $RUN_TOKEN =="
+            tail -c 58000 "$out_cmd"
+            echo
+            echo "== OCM-EXIT $RUN_TOKEN:$status =="
+          } > "$RUNNER_TEMP/ocm-out.txt"
+          tail -c 60000 "$RUNNER_TEMP/ocm-out.txt"
+          exit 0
+
+      - name: Publish result
+        if: always()
+        shell: bash
+        env:
+          RUN_TOKEN: ${{ inputs.token }}
+        run: |
+          set -e
+          out="$RUNNER_TEMP/ocm-out.txt"
+          if [ ! -f "$out" ]; then
+            printf '== OCM-RESULT %s ==\n(sem saida registrada)\n== OCM-EXIT %s:1 ==\n' "$RUN_TOKEN" "$RUN_TOKEN" > "$out"
+          fi
+          git config user.name "opencode-mobile[bot]"
+          git config user.email "opencode-mobile@users.noreply.github.com"
+          git checkout --orphan "ocm-result-${RUN_TOKEN}"
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          mkdir -p .ocm
+          cp "$out" .ocm/result.txt
+          git add -f .ocm/result.txt
+          git commit -m "ocm result ${RUN_TOKEN}"
+          git push -f origin "HEAD:refs/heads/opencode-terminal"
