@@ -22,6 +22,8 @@ jobs:
 
       - name: Build APK (aapt2 + javac + d8, sem Gradle)
         run: |
+          set -o pipefail
+          {
           set -e
           SDK="$ANDROID_HOME"
           BTDIR=$(ls -d "$SDK"/build-tools/[0-9]* | sort -V | tail -1)
@@ -38,18 +40,15 @@ jobs:
           rm -rf build dist
           mkdir -p build/gen build/obj build/apk build/assets/www dist
 
-          # Strings
           mkdir -p build/res/values
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="app_name">Caixa Neon</string></resources>\n' > build/res/values/strings.xml
 
-          # 1) Recursos + link (manifest + R.java)
           "$AAPT2" compile --dir build/res -o build/res.zip
           "$AAPT2" link -o build/apk/base.apk -I "$PLATFORM" \
             --manifest android/AndroidManifest.xml \
             --java build/gen \
             --auto-add-overlay build/res.zip
 
-          # 2) Java -> DEX
           javac -classpath "$PLATFORM" -d build/obj \
             build/gen/com/lunar/caixaneon/R.java \
             android/src/com/lunar/caixaneon/MainActivity.java
@@ -58,15 +57,12 @@ jobs:
             --output build/dex $(cat build/classes.txt)
           ls build/dex
 
-          # 3) Assets do jogo dentro do APK (caminho assets/www/index.html)
           cp index.html build/assets/www/
           (cd build/assets && zip -q -r ../apk/base.apk www)
 
-          # 4) classes.dex dentro do APK
           cp build/dex/classes.dex build/
           (cd build && zip -q apk/base.apk classes.dex)
 
-          # 5) Assina com keystore debug gerado na hora
           keytool -genkeypair -v \
             -keystore build/debug.keystore \
             -alias androiddebugkey \
@@ -80,8 +76,11 @@ jobs:
             --out dist/caixa-neon-v1.0.0.apk dist/caixa-neon-aligned.apk
           "$APS" verify dist/caixa-neon-v1.0.0.apk && echo "APK ASSINADO OK"
           ls -la dist
+          } 2>&1 | tee build-log.txt
+          echo "BUILD_EXIT=${PIPESTATUS[0]}" >> build-log.txt
 
-      - name: Publica APK no branch game-apk
+      - name: Publica resultado (APK e/ou log) no branch game-apk
+        if: always()
         run: |
           set -e
           BRANCH=game-apk
@@ -90,28 +89,39 @@ jobs:
           git fetch origin "$BRANCH" || true
           if git show-ref --verify --quiet refs/remotes/origin/$BRANCH; then
             git checkout -B $BRANCH origin/$BRANCH
+            git clean -fdx >/dev/null 2>&1 || true
           else
             git checkout --orphan $BRANCH
             git rm -rf --cached . >/dev/null 2>&1 || true
           fi
-          git clean -fdx >/dev/null 2>&1 || true
           mkdir -p apk
-          cp game/dist/caixa-neon-v1.0.0.apk apk/
-          cp game/index.html apk/jogo.html
-          cat > apk/README.md <<'EOF'
+          if [ -f game/dist/caixa-neon-v1.0.0.apk ]; then
+            cp game/dist/caixa-neon-v1.0.0.apk apk/
+            cp game/index.html apk/jogo.html
+            cat > apk/README.md <<'EOF'
           # Caixa Neon APK
           - `caixa-neon-v1.0.0.apk` — APK assinado (chave de debug). Baixe e instale no celular (permita apps desconhecidos).
           - `jogo.html` — o mesmo jogo em HTML, para abrir no navegador.
           EOF
+            echo "APK_PUBLICADO=1" > apk/STATUS.txt
+          else
+            echo "APK_PUBLICADO=0" > apk/STATUS.txt
+          fi
+          cp build-log.txt apk/build-log.txt 2>/dev/null || echo "sem log" > apk/build-log.txt
           git add apk
-          git commit -m "APK Caixa Neon v1.0.0" || echo "sem mudancas"
+          git commit -m "Resultado build Caixa Neon" || echo "sem mudancas"
           git push origin $BRANCH --force
 
       - name: Publica release com APK
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v-game-1.0.0 --cleanup-tag -y 2>/dev/null || true
-          gh release create v-game-1.0.0 game/dist/caixa-neon-v1.0.0.apk \
-            --title "Caixa Neon v1.0.0" \
-            --notes "Jogo Caixa Neon — APK (chave de debug). Baixe o .apk e instale no celular."
+          if [ -f game/dist/caixa-neon-v1.0.0.apk ]; then
+            gh release delete v-game-1.0.0 --cleanup-tag -y 2>/dev/null || true
+            gh release create v-game-1.0.0 game/dist/caixa-neon-v1.0.0.apk \
+              --title "Caixa Neon v1.0.0" \
+              --notes "Jogo Caixa Neon — APK (chave de debug). Baixe o .apk e instale no celular."
+          else
+            echo "APK nao gerado; release nao publicada. Veja o log no branch game-apk."
+          fi
