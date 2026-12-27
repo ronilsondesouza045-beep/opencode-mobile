@@ -2,9 +2,17 @@ name: Build Caixa Neon APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'game/**'
+      - '.github/workflows/build-game-apk.yml'
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-game-apk
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -73,13 +81,13 @@ jobs:
           "$APS" verify dist/caixa-neon-v1.0.0.apk && echo "APK ASSINADO OK"
           ls -la dist
 
-      - name: Publica no branch game-apk
+      - name: Publica APK no branch game-apk
         run: |
           set -e
           BRANCH=game-apk
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin || true
+          git fetch origin "$BRANCH" || true
           if git show-ref --verify --quiet refs/remotes/origin/$BRANCH; then
             git checkout -B $BRANCH origin/$BRANCH
           else
@@ -90,16 +98,20 @@ jobs:
           mkdir -p apk
           cp game/dist/caixa-neon-v1.0.0.apk apk/
           cp game/index.html apk/jogo.html
-          echo "# Caixa Neon APK" > apk/README.md
+          cat > apk/README.md <<'EOF'
+          # Caixa Neon APK
+          - `caixa-neon-v1.0.0.apk` — APK assinado (chave de debug). Baixe e instale no celular (permita apps desconhecidos).
+          - `jogo.html` — o mesmo jogo em HTML, para abrir no navegador.
+          EOF
           git add apk
-          git commit -m "APK Caixa Neon v1.0.0 (debug)" || echo "sem mudancas"
+          git commit -m "APK Caixa Neon v1.0.0" || echo "sem mudancas"
           git push origin $BRANCH --force
 
-      - name: Publica release
+      - name: Publica release com APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete v-game-1.0.0 --cleanup-tag -y 2>/dev/null || true
           gh release create v-game-1.0.0 game/dist/caixa-neon-v1.0.0.apk \
             --title "Caixa Neon v1.0.0" \
-            --notes "Jogo Caixa Neon — APK de debug. Jogo tambem em game/index.html (abre no navegador)."
+            --notes "Jogo Caixa Neon — APK (chave de debug). Baixe o .apk e instale no celular."
